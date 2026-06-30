@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Oráculo das Metas"/>
+<meta name="theme-color" content="#000000"/>
+<title>Oráculo das Metas</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Cinzel:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --gold:#d4af37;--gold2:#f0d878;--gold-dim:rgba(212,175,55,0.15);
+  --purple:#c9a2ff;--purple-dim:rgba(155,100,255,0.15);
+  --bg:#000000;--surface:rgba(255,255,255,0.03);
+  --border:rgba(212,175,55,0.12);--text:#e8dfc8;--text-dim:rgba(232,223,200,0.4);
+  --green:#4ade80;--amber:rgba(255,200,80,0.8);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Cormorant Garamond',Georgia,serif;overflow-x:hidden}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:#3a2d5a;border-radius:2px}
+
+/* Stars canvas */
+#stars{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:1}
+
+/* Layout */
+.wrap{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:20px 16px 90px}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;backdrop-filter:blur(8px)}
+
+/* Header */
+.header{text-align:center;margin-bottom:24px}
+.header-eye{font-size:13px;font-family:'Cinzel',serif;letter-spacing:.3em;color:rgba(212,175,55,.6);margin-bottom:8px;text-transform:uppercase}
+.header-title{font-size:28px;font-family:'Cinzel',serif;font-weight:600;letter-spacing:.05em;line-height:1.2;
+  background:linear-gradient(90deg,#c9a227,#f0d878,#c9a227,#f0d878);background-size:200% auto;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:shimmer 4s linear infinite}
+.header-sub{font-size:15px;color:rgba(232,223,200,.45);margin-top:4px;font-style:italic}
+
+@keyframes shimmer{0%{background-position:-200% center}100%{background-position:200% center}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn .35s ease forwards}
+
+/* Month nav */
+.month-nav{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;margin-bottom:20px}
+.month-nav .label{text-align:center}
+.month-nav .label .name{font-family:'Cinzel',serif;font-size:17px;font-weight:600;letter-spacing:.08em}
+.month-nav .label .sub{font-size:12px;color:rgba(212,175,55,.5);font-style:italic}
+
+/* Tabs */
+.tabs{display:flex;border-bottom:1px solid rgba(212,175,55,.1);margin-bottom:20px}
+.tab-btn{flex:1;background:transparent;border:none;color:rgba(232,223,200,.5);cursor:pointer;font-family:'Cinzel',serif;font-size:13px;letter-spacing:.1em;padding:10px 4px;border-bottom:2px solid transparent;transition:all .2s;text-transform:uppercase}
+.tab-btn.active{color:var(--gold);border-bottom-color:var(--gold)}
+.tab-btn:hover:not(.active){color:rgba(212,175,55,.7)}
+
+/* Buttons */
+.ghost-btn{background:transparent;border:1px solid rgba(212,175,55,.3);color:var(--gold);cursor:pointer;font-family:'Cinzel',serif;font-size:15px;letter-spacing:.08em;transition:all .2s;border-radius:3px;padding:5px 12px}
+.ghost-btn:hover{border-color:var(--gold);background:rgba(212,175,55,.08)}
+.ghost-btn:active{background:rgba(212,175,55,.15)}
+.ghost-btn.disabled{opacity:.25;cursor:default}
+
+/* Counter */
+.counter-wrap{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.counter-btn{width:30px;height:30px;border-radius:50%;border:1px solid rgba(212,175,55,.4);background:transparent;color:var(--gold);cursor:pointer;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0;-webkit-user-select:none;user-select:none}
+.counter-btn:active{background:rgba(212,175,55,.2)}
+.counter-btn.disabled{opacity:.25;cursor:default}
+.counter-btn.spell{border-color:rgba(200,160,255,.4);color:var(--purple)}
+.counter-btn.spell:active{background:rgba(200,160,255,.15)}
+.counter-val{font-family:'Cinzel',serif;font-size:19px;font-weight:600;min-width:22px;text-align:center;color:rgba(232,223,200,.25);transition:color .2s}
+.counter-val.active{color:var(--gold)}
+.counter-val.spell.active{color:var(--purple)}
+
+/* Calendar */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-head{font-size:11px;font-family:'Cinzel',serif;color:rgba(212,175,55,.45);letter-spacing:.05em;text-align:center;padding:2px 0}
+.cal-day{aspect-ratio:1;border-radius:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid transparent;transition:all .15s;-webkit-user-select:none;user-select:none}
+.cal-day:active{background:rgba(212,175,55,.1)}
+.cal-day.selected{border-color:var(--gold);background:rgba(212,175,55,.12)}
+.cal-day.today{background:rgba(155,109,255,.12);border-color:rgba(155,109,255,.4)}
+.cal-day .dnum{font-size:13px;font-family:'Cinzel',serif}
+.cal-day .damt{font-size:9px;color:var(--gold);margin-top:1px}
+
+/* Service rows */
+.service-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.04);background:rgba(255,255,255,.02);transition:all .2s;margin-bottom:8px}
+.service-row:last-child{margin-bottom:0}
+.service-row.active{border-color:rgba(212,175,55,.2);background:rgba(212,175,55,.06)}
+.service-row.spell-row.active{border-color:rgba(200,160,255,.25);background:rgba(155,100,255,.07)}
+.service-emoji{font-size:20px;flex-shrink:0}
+.service-info{flex:1;min-width:0}
+.service-name{font-size:13px;font-family:'Cinzel',serif;letter-spacing:.02em;color:var(--text);line-height:1.3}
+.service-price{font-size:13px;margin-top:1px}
+.service-price.reading{color:rgba(212,175,55,.6)}
+.service-price.spell{color:rgba(200,160,255,.6)}
+
+/* Section label */
+.section-label{font-size:11px;font-family:'Cinzel',serif;letter-spacing:.25em;color:rgba(212,175,55,.4);text-transform:uppercase;margin-bottom:8px;padding-left:2px}
+
+/* Progress arc */
+.arc-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+.arc-inner{position:absolute;text-align:center}
+.arc-pct{font-family:'Cinzel',serif;font-size:24px;font-weight:600;color:var(--gold)}
+.arc-sub{font-size:11px;color:rgba(212,175,55,.5)}
+
+/* Progress bar */
+.pbar{height:3px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:6px}
+.pbar-fill{height:100%;border-radius:2px;transition:width .6s ease}
+
+/* Day summary */
+.day-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding:0 2px}
+.day-date{font-family:'Cinzel',serif;font-size:16px;color:var(--gold);letter-spacing:.05em}
+.day-sub{font-size:13px;color:var(--text-dim);margin-top:2px;font-style:italic}
+.day-total{font-family:'Cinzel',serif;font-size:22px;text-align:right}
+
+/* Day meter */
+.day-meter{display:flex;gap:10px}
+.meter-box{flex:1;padding:12px 14px;text-align:center}
+.meter-label{font-size:11px;font-family:'Cinzel',serif;letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px}
+.meter-val{font-family:'Cinzel',serif;font-size:18px}
+.meter-val .goal{font-size:13px;opacity:.5}
+.divider-v{width:1px;background:rgba(212,175,55,.1)}
+
+/* Month stats grid */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat-card{padding:14px;text-align:center}
+.stat-label{font-size:12px;color:rgba(212,175,55,.5);font-style:italic;margin-bottom:4px}
+.stat-val{font-family:'Cinzel',serif;font-size:16px}
+
+/* Projection box */
+.proj-box{padding:10px 14px;background:rgba(155,109,255,.07);border-radius:8px;border:1px solid rgba(155,109,255,.15);margin-top:4px}
+.proj-main{font-size:13px;color:rgba(200,180,255,.7);font-style:italic}
+.proj-main span{color:var(--purple);font-family:'Cinzel',serif}
+.proj-sub{font-size:12px;color:rgba(200,180,255,.4);margin-top:3px}
+
+/* Breakdown bars */
+.breakdown-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.breakdown-row:last-child{margin-bottom:0}
+.breakdown-info{flex:1}
+.breakdown-head{display:flex;justify-content:space-between;margin-bottom:3px}
+.breakdown-name{font-size:13px;font-family:'Cinzel',serif}
+.breakdown-val{font-size:13px;font-family:'Cinzel',serif}
+.breakdown-val.reading{color:var(--gold)}
+.breakdown-val.spell{color:var(--purple)}
+.breakdown-bar{height:2px;border-radius:1px;background:rgba(255,255,255,.05);overflow:hidden}
+.breakdown-fill{height:100%;border-radius:1px;transition:width .5s ease}
+
+/* History list */
+.hist-item{display:flex;align-items:center;gap:14px;padding:14px 16px;cursor:pointer;transition:border-color .2s}
+.hist-item:hover{border-color:rgba(212,175,55,.3) !important}
+.hist-item:active{border-color:rgba(212,175,55,.3) !important;background:rgba(212,175,55,.04)}
+.hist-info{flex:1}
+.hist-name{font-family:'Cinzel',serif;font-size:15px;margin-bottom:2px}
+.hist-meta{font-size:12px;color:rgba(212,175,55,.5)}
+.hist-amount{text-align:right}
+.hist-total{font-family:'Cinzel',serif;font-size:18px}
+.hist-arrow{font-size:13px;color:rgba(232,223,200,.3)}
+
+/* Spell warning */
+.spell-note{font-size:12px;color:rgba(200,160,255,.6);font-style:italic;text-align:center;padding-top:4px}
+
+/* Empty */
+.empty{text-align:center;padding:28px 0;color:rgba(232,223,200,.3);font-size:15px;font-style:italic;line-height:1.8}
+
+/* Footer */
+.footer-orn{text-align:center;margin-top:28px;color:rgba(212,175,55,.2);font-size:14px;letter-spacing:.3em}
+
+/* Back btn */
+.back-btn{margin-bottom:16px;display:inline-block}
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<div class="wrap" id="app">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-eye">✦ Nyvora ✦</div>
+    <h1 class="header-title">Oráculo das Metas</h1>
+    <p class="header-sub">tracking de renda &amp; atendimentos</p>
+  </div>
+
+  <!-- Month nav -->
+  <div class="card month-nav">
+    <button class="ghost-btn" id="prevMonth">‹</button>
+    <div class="label">
+      <div class="name" id="monthLabel"></div>
+      <div class="sub" id="monthSub"></div>
+    </div>
+    <button class="ghost-btn" id="nextMonth">›</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="day">Dia a Dia</button>
+    <button class="tab-btn" data-tab="month">Mês</button>
+    <button class="tab-btn" data-tab="history">Histórico</button>
+  </div>
+
+  <!-- Tab panels -->
+  <div id="tab-day" class="tab-panel fade-in"></div>
+  <div id="tab-month" class="tab-panel fade-in" style="display:none"></div>
+  <div id="tab-history" class="tab-panel fade-in" style="display:none"></div>
+
+  <div class="footer-orn">✦ ✦ ✦</div>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────
+const READINGS = [
+  {id:"tarosimples",  label:"Tarô Simples",                 price:50,  emoji:"🔮"},
+  {id:"tarocompleto", label:"Tarô Completo",                price:190, emoji:"✨"},
+  {id:"mapaaudio",    label:"Mapa Natal por Áudio",         price:332, emoji:"🎙️"},
+  {id:"mapacompleto", label:"Mapa Natal Completo",          price:431, emoji:"🌌"},
+  {id:"transitos",    label:"Trânsitos e Revolução Solar",  price:332, emoji:"🪐"},
+  {id:"theta",        label:"Theta Healing",                 price:190, emoji:"🌙"},
+  {id:"terapia",      label:"Terapia",                       price:120, emoji:"🌿"},
+];
+const SPELLS = [
+  {id:"corte",       label:"Corte de Laços",  price:350, emoji:"✂️"},
+  {id:"adocamento",  label:"Adoçamento",       price:150, emoji:"💛"},
+];
+const SERVICES = [...READINGS,...SPELLS];
+const SPELL_IDS = SPELLS.map(s=>s.id);
+const DEFAULT_GOAL = 0, DEFAULT_RENT = 0;
+function loadGoals(){
+  try{
+    const r=localStorage.getItem("nyvora_goals");
+    if(r){const g=JSON.parse(r);return {goal:g.goal||DEFAULT_GOAL, rent:g.rent||DEFAULT_RENT, rentLabel:g.rentLabel||"Custo Fixo Mensal"};}
+  }catch{}
+  return {goal:DEFAULT_GOAL, rent:DEFAULT_RENT, rentLabel:"Custo Fixo Mensal"};
+}
+function saveGoals(goal,rent,rentLabel){
+  try{localStorage.setItem("nyvora_goals",JSON.stringify({goal,rent,rentLabel}));}catch{}
+}
+let GOALS = loadGoals();
+const DAILY_CLIENT_SOFT = 5, DAILY_SPELL_SOFT = 1;
+const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const DAYS   = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+
+// ── STATE ─────────────────────────────────────────────────────
+const now = new Date();
+let viewYear = now.getFullYear(), viewMonth = now.getMonth();
+let selectedDay = now.getDate();
+let activeTab = "day";
+
+function storageKey(y,m){return`tarot_${y}_${m}`}
+function loadMonth(y,m){try{const r=localStorage.getItem(storageKey(y,m));return r?JSON.parse(r):{}}catch{return{}}}
+function saveMonth(y,m,d){try{localStorage.setItem(storageKey(y,m),JSON.stringify(d))}catch{}}
+function getAllMonths(){
+  const ms=[];
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k&&k.startsWith("tarot_")){const p=k.split("_");if(p.length===3)ms.push({year:parseInt(p[1]),month:parseInt(p[2])});}
+  }
+  return ms.sort((a,b)=>a.year!==b.year?b.year-a.year:b.month-a.month);
+}
+
+let monthData = loadMonth(viewYear, viewMonth);
+
+function getDaysInMonth(y,m){return new Date(y,m+1,0).getDate()}
+function isCurrentMonth(){return viewYear===now.getFullYear()&&viewMonth===now.getMonth()}
+
+function calcDayTotal(d){if(!d)return 0;return SERVICES.reduce((s,sv)=>s+(d[sv.id]||0)*sv.price,0)}
+function calcMonthTotal(md){return Object.values(md).reduce((s,d)=>s+calcDayTotal(d),0)}
+function calcMonthClients(md){return Object.values(md).reduce((s,d)=>{if(!d)return s;return s+SERVICES.reduce((a,sv)=>a+(d[sv.id]||0),0)},0)}
+
+// ── STARS ─────────────────────────────────────────────────────
+(function(){
+  const c=document.getElementById("stars");
+  const ctx=c.getContext("2d");
+  const stars=[];
+  const colors=["255,255,255","220,230,255","255,245,200","200,215,255","255,220,180"];
+  function resize(){c.width=window.innerWidth;c.height=window.innerHeight;buildStars();}
+  function buildStars(){
+    stars.length=0;
+    const n=Math.floor((c.width*c.height)/6000);
+    for(let i=0;i<n;i++){
+      stars.push({
+        x:Math.random()*c.width,
+        y:Math.random()*c.height,
+        r:Math.random()<.92?Math.random()*.8+.2:Math.random()*1.4+.8,
+        color:colors[Math.floor(Math.random()*colors.length)],
+        phase:Math.random()*Math.PI*2,
+        speed:Math.random()*.4+.05,
+        maxOp:Math.random()*.6+.3,
+        // each star has its own independent blink rhythm
+        blinkOffset:Math.random()*1000,
+      });
+    }
+  }
+  resize();
+  window.addEventListener("resize",resize);
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    const t=Date.now()/1000;
+    stars.forEach(s=>{
+      // organic twinkle: sum of two sine waves at different frequencies = non-periodic
+      const tw=.5+.5*Math.sin(t*s.speed+s.phase)*Math.cos(t*s.speed*.37+s.blinkOffset);
+      const op=Math.max(0.02, tw*s.maxOp);
+      ctx.beginPath();
+      ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${s.color},${op})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── RENDER HELPERS ────────────────────────────────────────────
+function pbar(fillColor, pct, extraStyle=""){
+  const p = Math.min(pct*100,100);
+  return `<div class="pbar" style="${extraStyle}"><div class="pbar-fill" style="width:${p}%;background:${fillColor}"></div></div>`;
+}
+
+function progressArc(pct, size=120, stroke=9){
+  const r=(size-stroke)/2, circ=2*Math.PI*r;
+  const offset=circ-Math.min(pct,1)*circ;
+  const color=pct>=1?"#4ade80":pct>=.6?"#d4af37":"#9b6dff";
+  return `<svg width="${size}" height="${size}" style="transform:rotate(-90deg)">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(212,175,55,0.12)" stroke-width="${stroke}"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}"
+      stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round"
+      style="transition:stroke-dashoffset .6s ease"/>
+  </svg>`;
+}
+
+// ── RENDER DAY TAB ────────────────────────────────────────────
+function renderDay(){
+  const dd = monthData[String(selectedDay)]||{};
+  const dayTotal = calcDayTotal(dd);
+  const dayClients = SERVICES.reduce((s,sv)=>s+(dd[sv.id]||0),0);
+  const daySpells  = SPELL_IDS.reduce((s,id)=>s+(dd[id]||0),0);
+  const overC = dayClients>DAILY_CLIENT_SOFT, overS=daySpells>DAILY_SPELL_SOFT;
+  const dim = getDaysInMonth(viewYear,viewMonth);
+
+  // Calendar
+  let calCells="";
+  const firstDow = new Date(viewYear,viewMonth,1).getDay();
+  for(let i=0;i<firstDow;i++) calCells+=`<div></div>`;
+  for(let d=1;d<=dim;d++){
+    const hd=monthData[String(d)]||{};
+    const hasData=SERVICES.some(s=>(hd[s.id]||0)>0);
+    const hasNote=!!(hd.notes&&hd.notes.trim());
+    const amt=calcDayTotal(hd);
+    const isToday=isCurrentMonth()&&d===now.getDate();
+    const isSel=d===selectedDay;
+    let cls="cal-day";
+    if(isSel) cls+=" selected";
+    else if(isToday) cls+=" today";
+    const numColor=isSel?"#d4af37":isToday?"#c9a2ff":"#e8dfc8";
+    const amtStr=hasData?`<div class="damt">R$${amt>=1000?(amt/1000).toFixed(1)+"k":amt}</div>`:"";
+    const noteDot=hasNote?`<div style="position:absolute;top:3px;right:5px;width:4px;height:4px;border-radius:50%;background:var(--purple)"></div>`:"";
+    calCells+=`<div class="${cls}" data-day="${d}" style="position:relative">${noteDot}<span class="dnum" style="color:${numColor}">${d}</span>${amtStr}</div>`;
+  }
+
+  let dayRows="";
+  READINGS.forEach(s=>{
+    const count=dd[s.id]||0;
+    dayRows+=`<div class="service-row${count>0?" active":""}" data-sid="${s.id}">
+      <span class="service-emoji">${s.emoji}</span>
+      <div class="service-info"><div class="service-name">${s.label}</div><div class="service-price reading">R$ ${s.price}</div></div>
+      <div class="counter-wrap">
+        <button class="counter-btn${count===0?" disabled":""}" data-action="dec" data-sid="${s.id}">−</button>
+        <span class="counter-val${count>0?" active":""}" id="cv-${s.id}">${count}</span>
+        <button class="counter-btn" data-action="inc" data-sid="${s.id}">+</button>
+      </div>
+    </div>`;
+  });
+
+  let spellRows="";
+  SPELLS.forEach(s=>{
+    const count=dd[s.id]||0;
+    spellRows+=`<div class="service-row spell-row${count>0?" active":""}" data-sid="${s.id}">
+      <span class="service-emoji">${s.emoji}</span>
+      <div class="service-info"><div class="service-name">${s.label}</div><div class="service-price spell">R$ ${s.price}</div></div>
+      <div class="counter-wrap">
+        <button class="counter-btn spell${count===0?" disabled":""}" data-action="dec" data-sid="${s.id}">−</button>
+        <span class="counter-val spell${count>0?" active":""}" id="cv-${s.id}">${count}</span>
+        <button class="counter-btn spell" data-action="inc" data-sid="${s.id}">+</button>
+      </div>
+    </div>`;
+  });
+
+  const spellNote=overS?`<div class="spell-note">✦ mais de 1 feitiço hoje — dia poderoso!</div>`:"";
+  const totalColor=dayTotal>0?"#d4af37":"rgba(232,223,200,0.25)";
+  const overCLabel=overC?` · <span style="color:var(--amber)">acima da meta</span>`:"";
+
+  document.getElementById("tab-day").innerHTML=`
+    <div class="card" style="padding:14px 12px;margin-bottom:16px">
+      <div class="cal-grid" style="margin-bottom:6px">
+        ${DAYS.map(d=>`<div class="cal-head">${d}</div>`).join("")}
+      </div>
+      <div class="cal-grid">${calCells}</div>
+    </div>
+
+    <div class="day-header">
+      <div>
+        <div class="day-date">${selectedDay} de ${MONTHS[viewMonth]}</div>
+        <div class="day-sub">${dayClients} cliente${dayClients!==1?"s":""} · ${daySpells} feitiço${daySpells!==1?"s":""}${overCLabel}</div>
+      </div>
+      <div class="day-total" style="color:${totalColor}">R$ ${dayTotal}</div>
+    </div>
+
+    <div class="section-label">✦ Leituras &amp; Tiragens</div>
+    <div class="card" style="padding:10px 12px;margin-bottom:12px">${dayRows}</div>
+
+    <div class="section-label">✦ Feitiços &amp; Rituais</div>
+    <div class="card" style="padding:10px 12px;margin-bottom:12px">${spellRows}${spellNote}</div>
+
+    <div class="card day-meter">
+      <div class="meter-box">
+        <div class="meter-label" style="color:${overC?"var(--amber)":"rgba(212,175,55,.4)"}">Clientes</div>
+        <div class="meter-val" style="color:${overC?"var(--amber)":"#e8dfc8"}">${dayClients}<span class="goal">/${DAILY_CLIENT_SOFT}</span></div>
+        ${pbar(overC?"rgba(255,200,80,.6)":"rgba(212,175,55,.5)", dayClients/DAILY_CLIENT_SOFT)}
+      </div>
+      <div class="divider-v"></div>
+      <div class="meter-box">
+        <div class="meter-label" style="color:${overS?"rgba(200,160,255,.8)":"rgba(200,160,255,.4)"}">Feitiços</div>
+        <div class="meter-val" style="color:${overS?"var(--purple)":"#e8dfc8"}">${daySpells}<span class="goal">/${DAILY_SPELL_SOFT}</span></div>
+        ${pbar(overS?"rgba(200,160,255,.6)":"rgba(200,160,255,.4)", daySpells/DAILY_SPELL_SOFT)}
+      </div>
+    </div>
+
+    <div class="section-label" style="margin-top:16px">✦ Notas do Dia</div>
+    <div class="card" style="padding:12px">
+      <textarea id="dayNotes" placeholder="ex: cliente cancelou, reagendar pra sexta..." style="width:100%;min-height:60px;background:transparent;border:none;color:var(--text);font-family:'Cormorant Garamond',serif;font-size:14px;font-style:italic;resize:vertical;outline:none">${dd.notes||""}</textarea>
+    </div>
+  `;
+
+  // Cal click
+  document.querySelectorAll(".cal-day[data-day]").forEach(el=>{
+    el.addEventListener("click",()=>{selectedDay=parseInt(el.dataset.day);renderDay()});
+  });
+  // Counter click
+  document.querySelectorAll(".counter-btn[data-action]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const sid=btn.dataset.sid, action=btn.dataset.action;
+      const key=String(selectedDay);
+      const cur=(monthData[key]&&monthData[key][sid])||0;
+      const nv=Math.max(0,cur+(action==="inc"?1:-1));
+      if(!monthData[key])monthData[key]={};
+      monthData[key][sid]=nv;
+      saveMonth(viewYear,viewMonth,monthData);
+      renderDay();
+    });
+  });
+  // Notes (debounced save)
+  const notesEl=document.getElementById("dayNotes");
+  if(notesEl){
+    let notesTimer=null;
+    notesEl.addEventListener("input",()=>{
+      clearTimeout(notesTimer);
+      notesTimer=setTimeout(()=>{
+        const key=String(selectedDay);
+        if(!monthData[key])monthData[key]={};
+        monthData[key].notes=notesEl.value;
+        saveMonth(viewYear,viewMonth,monthData);
+      },400);
+    });
+  }
+}
+
+// ── RENDER MONTH TAB ──────────────────────────────────────────
+function renderMonth(){
+  const total=calcMonthTotal(monthData);
+  const clients=calcMonthClients(monthData);
+  const dim=getDaysInMonth(viewYear,viewMonth);
+  const passed=isCurrentMonth()?now.getDate():dim;
+  const avg=passed>0?total/passed:0;
+  const proj=avg*dim;
+  const goalPct=total/GOALS.goal;
+  const rentCov=total>=GOALS.rent;
+
+  let readingRows="", spellRows="";
+  READINGS.forEach(s=>{
+    const cnt=Object.values(monthData).reduce((a,d)=>a+(d?.[s.id]||0),0);
+    if(!cnt)return;
+    const rev=cnt*s.price;
+    readingRows+=`<div class="breakdown-row">
+      <span style="font-size:17px">${s.emoji}</span>
+      <div class="breakdown-info">
+        <div class="breakdown-head"><span class="breakdown-name">${s.label}</span><span class="breakdown-val reading">${cnt}× · R$ ${rev}</span></div>
+        <div class="breakdown-bar"><div class="breakdown-fill" style="width:${rev/Math.max(total,1)*100}%;background:rgba(212,175,55,.6)"></div></div>
+      </div>
+    </div>`;
+  });
+  SPELLS.forEach(s=>{
+    const cnt=Object.values(monthData).reduce((a,d)=>a+(d?.[s.id]||0),0);
+    if(!cnt)return;
+    const rev=cnt*s.price;
+    spellRows+=`<div class="breakdown-row">
+      <span style="font-size:17px">${s.emoji}</span>
+      <div class="breakdown-info">
+        <div class="breakdown-head"><span class="breakdown-name">${s.label}</span><span class="breakdown-val spell">${cnt}× · R$ ${rev}</span></div>
+        <div class="breakdown-bar"><div class="breakdown-fill" style="width:${rev/Math.max(total,1)*100}%;background:rgba(200,160,255,.5)"></div></div>
+      </div>
+    </div>`;
+  });
+
+  const projBox=isCurrentMonth()&&passed>0?`
+    <div class="proj-box">
+      <div class="proj-main">🔮 Projeção: <span>R$ ${Math.round(proj)}</span></div>
+      <div class="proj-sub">média R$ ${Math.round(avg)}/dia · ${passed} dias</div>
+    </div>`:"";
+
+  const rentColor=rentCov?"var(--green)":"#e8dfc8";
+  const rentLabel=rentCov?"✓ Coberto":`R$ ${Math.round(GOALS.rent-total)} falta`;
+  const goalLabel=total>=GOALS.goal?"✓ Meta batida!":`R$ ${Math.round(GOALS.goal-total)}`;
+  const goalColor=total>=GOALS.goal?"var(--green)":"#e8dfc8";
+
+  document.getElementById("tab-month").innerHTML=`
+    <div class="card" style="padding:20px;margin-bottom:12px;text-align:center">
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px">
+        <div style="font-size:12px;font-family:'Cinzel',serif;letter-spacing:.2em;color:rgba(212,175,55,.5);text-transform:uppercase">Meta do Mês</div>
+        <button id="editGoalsBtn" style="background:none;border:none;color:rgba(212,175,55,.5);cursor:pointer;font-size:13px;padding:2px 4px" title="Editar metas">✎</button>
+      </div>
+      <div style="display:flex;justify-content:center;align-items:center;gap:20px;margin-bottom:16px">
+        <div class="arc-wrap">
+          ${progressArc(goalPct)}
+          <div class="arc-inner"><div class="arc-pct">${Math.round(goalPct*100)}%</div><div class="arc-sub">da meta</div></div>
+        </div>
+        <div style="text-align:left">
+          <div style="margin-bottom:8px">
+            <div style="font-size:12px;color:var(--text-dim);font-style:italic">realizado</div>
+            <div style="font-family:'Cinzel',serif;font-size:22px;font-weight:600">R$ ${total}</div>
+          </div>
+          <div style="margin-bottom:8px">
+            <div style="font-size:12px;color:var(--text-dim);font-style:italic">meta mínima</div>
+            <div style="font-family:'Cinzel',serif;font-size:15px;color:rgba(212,175,55,.7)">R$ ${GOALS.goal}</div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:var(--text-dim);font-style:italic">faltam</div>
+            <div style="font-family:'Cinzel',serif;font-size:15px;color:${goalColor}">${goalLabel}</div>
+          </div>
+        </div>
+      </div>
+      ${projBox}
+    </div>
+
+    <div class="stats-grid">
+      <div class="card stat-card">
+        <div class="stat-label">${GOALS.rentLabel}</div>
+        <div class="stat-val" style="color:${rentColor}">${rentLabel}</div>
+        ${pbar(rentCov?"var(--green)":"var(--gold)", total/GOALS.rent)}
+      </div>
+      <div class="card stat-card">
+        <div class="stat-label">Atendimentos</div>
+        <div class="stat-val">${clients} total</div>
+        <div style="font-size:12px;color:rgba(232,223,200,.35);margin-top:3px">~${passed>0?(clients/passed).toFixed(1):0}/dia</div>
+      </div>
+    </div>
+
+    <div class="section-label">✦ Leituras &amp; Tiragens</div>
+    <div class="card" style="padding:14px;margin-bottom:12px">
+      ${readingRows||`<div class="empty">nenhuma leitura ainda ✦</div>`}
+    </div>
+
+    <div class="section-label">✦ Feitiços &amp; Rituais</div>
+    <div class="card" style="padding:14px;margin-bottom:12px">
+      ${spellRows||`<div class="empty">nenhum feitiço ainda ✦</div>`}
+    </div>
+
+    <div class="section-label">✦ Comparativo de Meses</div>
+    <div class="card" style="padding:16px 14px;margin-bottom:12px" id="monthChartCard"></div>
+
+    <button class="ghost-btn" id="shareSummaryBtn" style="width:100%;padding:12px;font-size:13px">✦ Compartilhar resumo do mês</button>
+  `;
+
+  renderMonthChart();
+
+  document.getElementById("editGoalsBtn").addEventListener("click",openGoalsModal);
+  document.getElementById("shareSummaryBtn").addEventListener("click",openShareModal);
+}
+
+// ── MONTH COMPARISON CHART ────────────────────────────────────
+function renderMonthChart(){
+  const card=document.getElementById("monthChartCard");
+  if(!card)return;
+  // Build last 6 months including current, oldest to newest
+  const bars=[];
+  let y=viewYear, m=viewMonth;
+  for(let i=0;i<6;i++){
+    const d=loadMonth(y,m);
+    bars.unshift({year:y,month:m,total:calcMonthTotal(d)});
+    m--; if(m<0){m=11;y--;}
+  }
+  const maxVal=Math.max(...bars.map(b=>b.total), GOALS.goal, 1);
+  let barsHtml="";
+  bars.forEach(b=>{
+    const h=Math.max(4, Math.round(b.total/maxVal*90));
+    const isCur=b.year===viewYear&&b.month===viewMonth;
+    const hit=b.total>=GOALS.goal;
+    const color=isCur?(hit?"var(--green)":"var(--gold)"):"rgba(212,175,55,.35)";
+    const label=MONTHS[b.month].slice(0,3);
+    barsHtml+=`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:110px;gap:6px">
+      <div style="font-size:10px;color:${isCur?"var(--gold)":"rgba(232,223,200,.4)"}">${b.total>=1000?(b.total/1000).toFixed(1)+"k":b.total}</div>
+      <div style="width:100%;max-width:26px;height:${h}px;background:${color};border-radius:4px 4px 0 0;transition:height .5s ease"></div>
+      <div style="font-size:10px;font-family:'Cinzel',serif;color:${isCur?"var(--gold)":"rgba(232,223,200,.4)"};letter-spacing:.05em">${label}</div>
+    </div>`;
+  });
+  card.innerHTML=`<div style="display:flex;align-items:flex-end;gap:8px">${barsHtml}</div>`;
+}
+
+// ── GOALS EDIT MODAL ──────────────────────────────────────────
+function openGoalsModal(){
+  const overlay=document.createElement("div");
+  overlay.style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px";
+  overlay.innerHTML=`
+    <div class="card" style="padding:22px;max-width:340px;width:100%;background:#0d0a16">
+      <div style="font-family:'Cinzel',serif;font-size:16px;color:var(--gold);margin-bottom:16px;text-align:center">✦ Editar Metas ✦</div>
+      <label style="font-size:12px;color:var(--text-dim);font-style:italic;display:block;margin-bottom:4px">Meta mensal mínima (R$)</label>
+      <input id="goalInput" type="number" value="${GOALS.goal}" style="width:100%;padding:10px;background:rgba(255,255,255,.04);border:1px solid rgba(212,175,55,.25);border-radius:6px;color:var(--text);font-family:'Cormorant Garamond',serif;font-size:16px;margin-bottom:14px"/>
+      <label style="font-size:12px;color:var(--text-dim);font-style:italic;display:block;margin-bottom:4px">Nome do custo fixo</label>
+      <input id="rentLabelInput" type="text" value="${GOALS.rentLabel}" placeholder="ex: Aluguel, Custo Fixo Mensal..." style="width:100%;padding:10px;background:rgba(255,255,255,.04);border:1px solid rgba(212,175,55,.25);border-radius:6px;color:var(--text);font-family:'Cormorant Garamond',serif;font-size:16px;margin-bottom:14px"/>
+      <label style="font-size:12px;color:var(--text-dim);font-style:italic;display:block;margin-bottom:4px">Valor do custo fixo (R$)</label>
+      <input id="rentInput" type="number" value="${GOALS.rent}" style="width:100%;padding:10px;background:rgba(255,255,255,.04);border:1px solid rgba(212,175,55,.25);border-radius:6px;color:var(--text);font-family:'Cormorant Garamond',serif;font-size:16px;margin-bottom:18px"/>
+      <div style="display:flex;gap:10px">
+        <button id="cancelGoals" class="ghost-btn" style="flex:1">Cancelar</button>
+        <button id="saveGoals" class="ghost-btn" style="flex:1;border-color:var(--gold);background:rgba(212,175,55,.12)">Salvar</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
+  document.getElementById("cancelGoals").addEventListener("click",()=>overlay.remove());
+  document.getElementById("saveGoals").addEventListener("click",()=>{
+    const g=parseFloat(document.getElementById("goalInput").value)||GOALS.goal;
+    const r=parseFloat(document.getElementById("rentInput").value)||GOALS.rent;
+    const rl=document.getElementById("rentLabelInput").value.trim()||GOALS.rentLabel;
+    GOALS={goal:g,rent:r,rentLabel:rl};
+    saveGoals(g,r,rl);
+    overlay.remove();
+    renderMonth();
+  });
+}
+
+// ── SHARE SUMMARY MODAL ───────────────────────────────────────
+function openShareModal(){
+  const total=calcMonthTotal(monthData);
+  const clients=calcMonthClients(monthData);
+  const pct=Math.round(total/GOALS.goal*100);
+  const hit=total>=GOALS.goal;
+  const summaryText=`✦ ${MONTHS[viewMonth]} ${viewYear} ✦\n\n`+
+    `💰 Faturamento: R$ ${total}\n`+
+    `🎯 ${pct}% da meta${hit?" — meta batida! ✓":""}\n`+
+    `🔮 ${clients} atendimentos realizados\n\n`+
+    `gerado com Nyvora`;
+
+  const overlay=document.createElement("div");
+  overlay.style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px";
+  overlay.innerHTML=`
+    <div class="card" style="padding:0;max-width:360px;width:100%;background:#0d0a16;overflow:hidden">
+      <div style="padding:28px 24px;text-align:center;background:radial-gradient(circle at 50% 0%, rgba(212,175,55,.08), transparent 70%)">
+        <div style="font-size:11px;font-family:'Cinzel',serif;letter-spacing:.3em;color:rgba(212,175,55,.6);text-transform:uppercase;margin-bottom:6px">✦ Nyvora ✦</div>
+        <div style="font-family:'Cinzel',serif;font-size:18px;color:var(--gold);margin-bottom:18px">${MONTHS[viewMonth]} ${viewYear}</div>
+        <div style="font-family:'Cinzel',serif;font-size:32px;color:var(--text);margin-bottom:4px">R$ ${total}</div>
+        <div style="font-size:13px;color:${hit?"var(--green)":"rgba(212,175,55,.7)"};margin-bottom:18px">${pct}% da meta${hit?" — meta batida! ✓":""}</div>
+        <div style="display:flex;justify-content:center;gap:24px">
+          <div><div style="font-family:'Cinzel',serif;font-size:18px;color:var(--gold)">${clients}</div><div style="font-size:11px;color:var(--text-dim)">atendimentos</div></div>
+        </div>
+      </div>
+      <div style="padding:16px;display:flex;gap:10px;border-top:1px solid rgba(212,175,55,.1)">
+        <button id="closeShare" class="ghost-btn" style="flex:1">Fechar</button>
+        <button id="copyShare" class="ghost-btn" style="flex:1;border-color:var(--gold);background:rgba(212,175,55,.12)">Copiar texto</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
+  document.getElementById("closeShare").addEventListener("click",()=>overlay.remove());
+  document.getElementById("copyShare").addEventListener("click",()=>{
+    const btn=document.getElementById("copyShare");
+    navigator.clipboard.writeText(summaryText).then(()=>{
+      btn.textContent="Copiado! ✦";
+      setTimeout(()=>{btn.textContent="Copiar texto";},1500);
+    }).catch(()=>{
+      btn.textContent="Erro ao copiar";
+    });
+  });
+}
+
+// ── RENDER HISTORY TAB ────────────────────────────────────────
+function renderHistory(detail=null){
+  const panel=document.getElementById("tab-history");
+  if(detail){
+    const {year,month}=detail;
+    const hd=loadMonth(year,month);
+    const total=calcMonthTotal(hd), clients=calcMonthClients(hd), pct=total/GOALS.goal;
+    let rRows="",sRows="";
+    READINGS.forEach(s=>{const cnt=Object.values(hd).reduce((a,d)=>a+(d?.[s.id]||0),0);if(!cnt)return;rRows+=`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span>${s.emoji} ${s.label}</span><span style="color:var(--gold);font-family:'Cinzel',serif">${cnt}× · R$ ${cnt*s.price}</span></div>`;});
+    SPELLS.forEach(s=>{const cnt=Object.values(hd).reduce((a,d)=>a+(d?.[s.id]||0),0);if(!cnt)return;sRows+=`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span>${s.emoji} ${s.label}</span><span style="color:var(--purple);font-family:'Cinzel',serif">${cnt}× · R$ ${cnt*s.price}</span></div>`;});
+    panel.innerHTML=`
+      <button class="ghost-btn back-btn" id="histBack">← voltar</button>
+      <div class="card" style="padding:16px;margin-bottom:12px">
+        <div style="font-family:'Cinzel',serif;font-size:18px;color:var(--gold);margin-bottom:4px">${MONTHS[month]} ${year}</div>
+        <div style="font-family:'Cinzel',serif;font-size:26px;margin-bottom:12px">R$ ${total}</div>
+        ${pbar("var(--gold)",pct,"height:4px;border-radius:2px;margin-bottom:8px")}
+        <div style="font-size:13px;color:rgba(212,175,55,.5)">${Math.round(pct*100)}% da meta · ${clients} atendimentos</div>
+      </div>
+      <div class="section-label">✦ Leituras</div>
+      <div class="card" style="padding:14px;margin-bottom:12px">${rRows||`<div class="empty">nenhuma leitura ✦</div>`}</div>
+      <div class="section-label">✦ Feitiços</div>
+      <div class="card" style="padding:14px">${sRows||`<div class="empty">nenhum feitiço ✦</div>`}</div>
+    `;
+    document.getElementById("histBack").addEventListener("click",()=>renderHistory());
+    return;
+  }
+  const ms=getAllMonths();
+  let items="";
+  ms.forEach(({year,month})=>{
+    const d=loadMonth(year,month), total=calcMonthTotal(d), pct=total/GOALS.goal, clients=calcMonthClients(d);
+    const c=pct>=1?"var(--green)":"var(--gold)";
+    items+=`<div class="card hist-item" data-year="${year}" data-month="${month}" style="margin-bottom:8px">
+      <div class="hist-info">
+        <div class="hist-name">${MONTHS[month]} ${year}</div>
+        ${pbar(c,pct,"margin-bottom:4px")}
+        <div class="hist-meta">${clients} atendimentos · ${Math.round(pct*100)}% da meta</div>
+      </div>
+      <div class="hist-amount">
+        <div class="hist-total" style="color:${c}">R$ ${total}</div>
+        <div class="hist-arrow">›</div>
+      </div>
+    </div>`;
+  });
+  panel.innerHTML=`
+    <div style="font-size:13px;color:rgba(212,175,55,.5);font-style:italic;margin-bottom:16px;text-align:center">✦ seus meses registrados ✦</div>
+    ${items||`<div class="empty">nenhum histórico ainda.<br/>comece a registrar seus atendimentos!</div>`}
+  `;
+  document.querySelectorAll(".hist-item[data-year]").forEach(el=>{
+    el.addEventListener("click",()=>renderHistory({year:parseInt(el.dataset.year),month:parseInt(el.dataset.month)}));
+  });
+}
+
+// ── MONTH NAV ─────────────────────────────────────────────────
+function updateMonthLabel(){
+  document.getElementById("monthLabel").textContent=`${MONTHS[viewMonth]} ${viewYear}`;
+  document.getElementById("monthSub").textContent=isCurrentMonth()?"":"mês anterior";
+  const nb=document.getElementById("nextMonth");
+  nb.style.opacity=isCurrentMonth()?.25:1;
+  nb.style.cursor=isCurrentMonth()?"default":"pointer";
+}
+document.getElementById("prevMonth").addEventListener("click",()=>{
+  if(viewMonth===0){viewYear--;viewMonth=11;}else viewMonth--;
+  if(isCurrentMonth())selectedDay=now.getDate();
+  else selectedDay=Math.min(selectedDay,getDaysInMonth(viewYear,viewMonth));
+  monthData=loadMonth(viewYear,viewMonth);
+  updateMonthLabel();renderActive();
+});
+document.getElementById("nextMonth").addEventListener("click",()=>{
+  if(isCurrentMonth())return;
+  if(viewMonth===11){viewYear++;viewMonth=0;}else viewMonth++;
+  if(isCurrentMonth())selectedDay=now.getDate();
+  monthData=loadMonth(viewYear,viewMonth);
+  updateMonthLabel();renderActive();
+});
+
+// ── TABS ─────────────────────────────────────────────────────
+function renderActive(){
+  if(activeTab==="day")renderDay();
+  else if(activeTab==="month")renderMonth();
+  else renderHistory();
+}
+document.querySelectorAll(".tab-btn").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll(".tab-panel").forEach(p=>p.style.display="none");
+    activeTab=btn.dataset.tab;
+    const panel=document.getElementById("tab-"+activeTab);
+    panel.style.display="block";
+    panel.classList.remove("fade-in");
+    void panel.offsetWidth;
+    panel.classList.add("fade-in");
+    renderActive();
+  });
+});
+
+// ── INIT ─────────────────────────────────────────────────────
+updateMonthLabel();
+renderDay();
+
+</script>
+</body>
+</html>
